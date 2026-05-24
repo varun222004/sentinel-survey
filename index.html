@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SENTINEL — Public Research Survey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080B0F;
+    --surface: #0E1318;
+    --surface2: #131920;
+    --border: rgba(255,255,255,0.06);
+    --border-hover: rgba(255,255,255,0.12);
+    --accent: #00E5A0;
+    --accent-dim: rgba(0,229,160,0.08);
+    --accent-dim2: rgba(0,229,160,0.15);
+    --text-primary: #F0F4F8;
+    --text-secondary: #7A8A99;
+    --text-tertiary: #4A5A68;
+    --danger: #FF4D6A;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 4rem;
+  }
+
+  /* Header */
+  .header { margin-bottom: 2.5rem; }
+
+  .sentinel-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin-bottom: 1.25rem;
+  }
+
+  .sentinel-tag::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: clamp(20px, 5vw, 28px);
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+    margin-bottom: 1rem;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    border-left: 2px solid var(--accent);
+    padding-left: 1rem;
+  }
+
+  /* Progress */
+  .progress-wrap { margin: 2rem 0; }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-bottom: 8px;
+  }
+
+  .progress-track {
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 1px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 0 8px rgba(0,229,160,0.4);
+  }
+
+  /* Steps */
+  .step { display: none; animation: fadeIn 0.3s ease; }
+  .step.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+  }
+
+  .q-text {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.5;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Options */
+  .options { display: flex; flex-direction: column; gap: 8px; }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: var(--surface);
+    user-select: none;
+  }
+
+  .option:hover {
+    border-color: var(--border-hover);
+    background: var(--surface2);
+  }
+
+  .option.selected {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .option input { display: none; }
+
+  .option-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--text-tertiary);
+    flex-shrink: 0;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .option-box {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid var(--text-tertiary);
+    flex-shrink: 0;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .option.selected .option-dot,
+  .option.selected .option-box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .option.selected .option-dot::after,
+  .option.selected .option-box::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--bg);
+  }
+
+  .option.selected .option-box::after {
+    width: 8px;
+    height: 6px;
+    border-radius: 0;
+    background: transparent;
+    border-left: 2px solid var(--bg);
+    border-bottom: 2px solid var(--bg);
+    transform: rotate(-45deg) translateY(-1px);
+  }
+
+  .option span {
+    font-size: 14px;
+    color: var(--text-secondary);
+    transition: color 0.15s;
+  }
+
+  .option.selected span { color: var(--text-primary); }
+
+  /* Textarea */
+  textarea {
+    width: 100%;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  textarea::placeholder { color: var(--text-tertiary); }
+  textarea:focus { border-color: rgba(0,229,160,0.3); }
+
+  /* Navigation */
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2rem;
+  }
+
+  .nav-right { display: flex; gap: 10px; }
+
+  .btn {
+    padding: 10px 24px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: var(--mono);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+    outline: none;
+  }
+
+  .btn-back {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-tertiary);
+  }
+
+  .btn-back:hover {
+    border-color: var(--border-hover);
+    color: var(--text-secondary);
+  }
+
+  .btn-next {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .btn-next:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn-next:active { transform: translateY(0); }
+  .btn-next:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+  /* Thank you */
+  .thankyou {
+    text-align: center;
+    padding: 3rem 0;
+    display: none;
+  }
+
+  .check-circle {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--accent-dim2);
+    border: 1px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+  }
+
+  .check-circle svg { width: 28px; height: 28px; stroke: var(--accent); }
+
+  .thankyou h2 {
+    font-family: var(--mono);
+    font-size: 22px;
+    margin-bottom: 0.75rem;
+  }
+
+  .thankyou p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+
+  .btn-results {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 10px 28px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+  }
+
+  .btn-results:hover { background: var(--accent-dim2); }
+
+  /* Results */
+  .results { display: none; }
+
+  .results-header { margin-bottom: 2rem; }
+
+  .results-header h2 {
+    font-family: var(--mono);
+    font-size: 20px;
+    margin-bottom: 0.4rem;
+  }
+
+  .results-header p {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 2rem;
+  }
+
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .metric-val {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .metric-lbl {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+
+  .tab {
+    padding: 8px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--text-tertiary);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+
+  .tab:hover { color: var(--text-secondary); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .chart-area { margin-top: 1.5rem; }
+
+  .result-q {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    font-family: var(--mono);
+    letter-spacing: 0.04em;
+    margin-bottom: 1.25rem;
+    text-transform: uppercase;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .bar-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    width: 210px;
+    flex-shrink: 0;
+    line-height: 1.4;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    box-shadow: 0 0 6px rgba(0,229,160,0.3);
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .bar-pct {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    width: 38px;
+    text-align: right;
+  }
+
+  .no-data {
+    text-align: center;
+    padding: 3rem 0;
+    color: var(--text-tertiary);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: gap;
+    gap: 8px;
+  }
+
+  .footer-brand {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-tertiary);
+    letter-spacing: 0.1em;
+  }
+
+  .footer-note {
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+
+  @media (max-width: 480px) {
+    .page { padding: 2rem 1rem 3rem; }
+    .metrics { grid-template-columns: repeat(3, 1fr); }
+    .bar-label { width: 140px; font-size: 12px; }
+    .q-text { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="sentinel-tag">SENTINEL // ACTIVE RESEARCH</div>
+    <h1>Strategic Emerging New Technology<br><span>Intelligence Survey</span></h1>
+    <p class="subtitle">This survey supports primary research for SENTINEL — an automated technology intelligence and forecasting platform. Your responses directly shape how the system is built. Anonymous. Takes ~2 minutes.</p>
+  </div>
+
+  <!-- Survey view -->
+  <div id="survey-view">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="step-label">QUESTION 1 / 7</span>
+        <span id="pct-label">14%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress" style="width:14%"></div>
+      </div>
+    </div>
+
+    <!-- Q1 -->
+    <div class="step active" id="step-1">
+      <p class="q-num">// 01</p>
+      <p class="q-text">What best describes your professional background?</p>
+      <div class="options" data-q="1" data-type="single">
+        <label class="option"><input type="radio" name="q1" value="Defence / government"><div class="option-dot"></div><span>Defence / government</span></label>
+        <label class="option"><input type="radio" name="q1" value="Technology / software"><div class="option-dot"></div><span>Technology / software</span></label>
+        <label class="option"><input type="radio" name="q1" value="Research / academia"><div class="option-dot"></div><span>Research / academia</span></label>
+        <label class="option"><input type="radio" name="q1" value="Business / consulting"><div class="option-dot"></div><span>Business / consulting</span></label>
+        <label class="option"><input type="radio" name="q1" value="Student"><div class="option-dot"></div><span>Student</span></label>
+        <label class="option"><input type="radio" name="q1" value="Other"><div class="option-dot"></div><span>Other</span></label>
+      </div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="step" id="step-2">
+      <p class="q-num">// 02</p>
+      <p class="q-text">How closely do you follow emerging technology developments — AI, quantum, semiconductors, cybersecurity?</p>
+      <div class="options" data-q="2" data-type="single">
+        <label class="option"><input type="radio" name="q2" value="Very closely — it's part of my work"><div class="option-dot"></div><span>Very closely — it's part of my work</span></label>
+        <label class="option"><input type="radio" name="q2" value="Fairly closely — I keep up personally"><div class="option-dot"></div><span>Fairly closely — I keep up personally</span></label>
+        <label class="option"><input type="radio" name="q2" value="Occasionally — when something big happens"><div class="option-dot"></div><span>Occasionally — when something big happens</span></label>
+        <label class="option"><input type="radio" name="q2" value="Rarely — not a priority for me"><div class="option-dot"></div><span>Rarely — not a priority for me</span></label>
+      </div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="step" id="step-3">
+      <p class="q-num">// 03</p>
+      <p class="q-text">Which emerging technology domains pose the greatest strategic risk to India in the next decade? Select all that apply.</p>
+      <div class="options" data-q="3" data-type="multi">
+        <label class="option"><input type="checkbox" name="q3" value="Artificial Intelligence & autonomous systems"><div class="option-box"></div><span>Artificial Intelligence & autonomous systems</span></label>
+        <label class="option"><input type="checkbox" name="q3" value="Quantum computing & cryptography"><div class="option-box"></div><span>Quantum computing & cryptography</span></label>
+        <label class="option"><input type="checkbox" name="q3" value="Semiconductor supply chain dominance"><div class="option-box"></div><span>Semiconductor supply chain dominance</span></label>
+        <label class="option"><input type="checkbox" name="q3" value="Hypersonic & directed energy weapons"><div class="option-box"></div><span>Hypersonic & directed energy weapons</span></label>
+        <label class="option"><input type="checkbox" name="q3" value="Cyber warfare & critical infrastructure attacks"><div class="option-box"></div><span>Cyber warfare & critical infrastructure attacks</span></label>
+        <label class="option"><input type="checkbox" name="q3" value="Space-based surveillance & anti-satellite tech"><div class="option-box"></div><span>Space-based surveillance & anti-satellite tech</span></label>
+      </div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="step" id="step-4">
+      <p class="q-num">// 04</p>
+      <p class="q-text">How do you currently stay informed about global technology developments? Select all that apply.</p>
+      <div class="options" data-q="4" data-type="multi">
+        <label class="option"><input type="checkbox" name="q4" value="News aggregators (Google News, Feedly etc.)"><div class="option-box"></div><span>News aggregators (Google News, Feedly etc.)</span></label>
+        <label class="option"><input type="checkbox" name="q4" value="Research papers & journals"><div class="option-box"></div><span>Research papers & journals</span></label>
+        <label class="option"><input type="checkbox" name="q4" value="Social media (Twitter/X, LinkedIn)"><div class="option-box"></div><span>Social media (Twitter/X, LinkedIn)</span></label>
+        <label class="option"><input type="checkbox" name="q4" value="Newsletters & podcasts"><div class="option-box"></div><span>Newsletters & podcasts</span></label>
+        <label class="option"><input type="checkbox" name="q4" value="Official government / ministry reports"><div class="option-box"></div><span>Official government / ministry reports</span></label>
+        <label class="option"><input type="checkbox" name="q4" value="No structured method — ad hoc"><div class="option-box"></div><span>No structured method — ad hoc</span></label>
+      </div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="step" id="step-5">
+      <p class="q-num">// 05</p>
+      <p class="q-text">Would an automated platform that monitors global tech developments and generates plain-English intelligence reports be useful to you?</p>
+      <div class="options" data-q="5" data-type="single">
+        <label class="option"><input type="radio" name="q5" value="Extremely useful — I'd use it daily"><div class="option-dot"></div><span>Extremely useful — I'd use it daily</span></label>
+        <label class="option"><input type="radio" name="q5" value="Useful — I'd check it weekly"><div class="option-dot"></div><span>Useful — I'd check it weekly</span></label>
+        <label class="option"><input type="radio" name="q5" value="Somewhat useful — depends on quality"><div class="option-dot"></div><span>Somewhat useful — depends on quality</span></label>
+        <label class="option"><input type="radio" name="q5" value="Not useful — I have better sources"><div class="option-dot"></div><span>Not useful — I have better sources</span></label>
+      </div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="step" id="step-6">
+      <p class="q-num">// 06</p>
+      <p class="q-text">What would be the most valuable feature of such a platform?</p>
+      <div class="options" data-q="6" data-type="single">
+        <label class="option"><input type="radio" name="q6" value="Real-time alerts on breaking tech developments"><div class="option-dot"></div><span>Real-time alerts on breaking tech developments</span></label>
+        <label class="option"><input type="radio" name="q6" value="Geopolitical impact analysis mapped to countries"><div class="option-dot"></div><span>Geopolitical impact analysis mapped to countries</span></label>
+        <label class="option"><input type="radio" name="q6" value="Automated weekly intelligence digest"><div class="option-dot"></div><span>Automated weekly intelligence digest</span></label>
+        <label class="option"><input type="radio" name="q6" value="Trend forecasting — where tech is heading in 5 years"><div class="option-dot"></div><span>Trend forecasting — where tech is heading in 5 years</span></label>
+        <label class="option"><input type="radio" name="q6" value="Patent & research paper monitoring"><div class="option-dot"></div><span>Patent & research paper monitoring</span></label>
+      </div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="step" id="step-7">
+      <p class="q-num">// 07</p>
+      <p class="q-text">Any other thoughts on what such a platform should do, or gaps in how India tracks global tech threats?</p>
+      <textarea id="q7-text" placeholder="Optional — share your thoughts freely. All responses are anonymous."></textarea>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-back" id="btn-back" onclick="navigate(-1)" style="visibility:hidden">← Back</button>
+      <div class="nav-right">
+        <button class="btn btn-next" id="btn-next" onclick="navigate(1)" disabled>Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thank you -->
+  <div class="thankyou" id="thankyou-view">
+    <div class="check-circle">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <h2>Response recorded.</h2>
+    <p>Thank you for contributing to SENTINEL's research.<br>Your input directly shapes how the platform is built.</p>
+    <button class="btn-results" onclick="showResults()">View live results →</button>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results-view">
+    <div class="results-header">
+      <h2>// Live results</h2>
+      <p id="results-sub">Loading...</p>
+    </div>
+    <div class="metrics" id="metric-row"></div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab(0)">BACKGROUNDS</button>
+      <button class="tab" onclick="showTab(1)">TECH RISKS</button>
+      <button class="tab" onclick="showTab(2)">FEATURES</button>
+      <button class="tab" onclick="showTab(3)">USEFULNESS</button>
+    </div>
+    <div class="chart-area" id="chart-area"></div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-brand">SENTINEL // STRATEGIC INTELLIGENCE RESEARCH</span>
+    <span class="footer-note">Anonymous · No personal data collected</span>
+  </div>
+
+</div>
+
+<script>
+  let current = 1;
+  const total = 7;
+
+  function getAll() {
+    try { return JSON.parse(localStorage.getItem('sentinel_v1') || '[]'); } catch(e) { return []; }
+  }
+
+  function updateUI() {
+    const pct = Math.round(current / total * 100);
+    document.getElementById('progress').style.width = pct + '%';
+    document.getElementById('step-label').textContent = 'QUESTION ' + current + ' / ' + total;
+    document.getElementById('pct-label').textContent = pct + '%';
+    document.getElementById('btn-back').style.visibility = current > 1 ? 'visible' : 'hidden';
+    document.getElementById('btn-next').textContent = current === total ? 'Submit →' : 'Next →';
+    checkValidity();
+  }
+
+  function checkValidity() {
+    const btn = document.getElementById('btn-next');
+    if (current === 7) { btn.disabled = false; return; }
+    const step = document.getElementById('step-' + current);
+    const type = step.querySelector('[data-type]')?.dataset.type;
+    if (type === 'single') btn.disabled = !step.querySelector('input[type=radio]:checked');
+    else if (type === 'multi') btn.disabled = !step.querySelector('input[type=checkbox]:checked');
+  }
+
+  function navigate(dir) {
+    if (dir === 1 && current === total) { submit(); return; }
+    document.getElementById('step-' + current).classList.remove('active');
+    current += dir;
+    document.getElementById('step-' + current).classList.add('active');
+    updateUI();
+  }
+
+  function submit() {
+    const ans = { timestamp: new Date().toISOString() };
+    for (let i = 1; i <= 6; i++) {
+      const step = document.getElementById('step-' + i);
+      const type = step.querySelector('[data-type]')?.dataset.type;
+      if (type === 'single') {
+        const c = step.querySelector('input[type=radio]:checked');
+        if (c) ans['q' + i] = c.value;
+      } else {
+        ans['q' + i] = [...step.querySelectorAll('input[type=checkbox]:checked')].map(x => x.value);
+      }
+    }
+    ans.q7 = document.getElementById('q7-text').value;
+    const all = getAll();
+    all.push(ans);
+    localStorage.setItem('sentinel_v1', JSON.stringify(all));
+    document.getElementById('survey-view').style.display = 'none';
+    document.getElementById('thankyou-view').style.display = 'block';
+  }
+
+  function showResults() {
+    document.getElementById('thankyou-view').style.display = 'none';
+    document.getElementById('results-view').style.display = 'block';
+    renderResults(0);
+  }
+
+  let activeTab = 0;
+  function showTab(idx) {
+    activeTab = idx;
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i === idx));
+    renderResults(idx);
+  }
+
+  function renderResults(tab) {
+    const all = getAll();
+    const n = all.length;
+    document.getElementById('results-sub').textContent = n + ' response' + (n !== 1 ? 's' : '') + ' collected';
+
+    const useful = all.filter(r => r.q5 && (r.q5.includes('Extremely') || r.q5.startsWith('Useful'))).length;
+    const closely = all.filter(r => r.q2 && r.q2.includes('closely')).length;
+    document.getElementById('metric-row').innerHTML = `
+      <div class="metric"><div class="metric-val">${n}</div><div class="metric-lbl">RESPONSES</div></div>
+      <div class="metric"><div class="metric-val">${n ? Math.round(useful/n*100) : 0}%</div><div class="metric-lbl">FIND IT USEFUL</div></div>
+      <div class="metric"><div class="metric-val">${n ? Math.round(closely/n*100) : 0}%</div><div class="metric-lbl">FOLLOW TECH CLOSELY</div></div>
+    `;
+
+    const tabs = [
+      { q: 'q1', label: 'PROFESSIONAL BACKGROUNDS', multi: false, opts: ['Defence / government','Technology / software','Research / academia','Business / consulting','Student','Other'] },
+      { q: 'q3', label: 'PERCEIVED STRATEGIC TECH RISKS (MULTI-SELECT)', multi: true, opts: ['Artificial Intelligence & autonomous systems','Quantum computing & cryptography','Semiconductor supply chain dominance','Hypersonic & directed energy weapons','Cyber warfare & critical infrastructure attacks','Space-based surveillance & anti-satellite tech'] },
+      { q: 'q6', label: 'MOST VALUED PLATFORM FEATURE', multi: false, opts: ['Real-time alerts on breaking tech developments','Geopolitical impact analysis mapped to countries','Automated weekly intelligence digest','Trend forecasting — where tech is heading in 5 years','Patent & research paper monitoring'] },
+      { q: 'q5', label: 'PERCEIVED USEFULNESS OF SENTINEL', multi: false, opts: ["Extremely useful — I'd use it daily","Useful — I'd check it weekly","Somewhat useful — depends on quality","Not useful — I have better sources"] }
+    ];
+
+    const d = tabs[tab];
+    if (!n) {
+      document.getElementById('chart-area').innerHTML = '<div class="no-data">// NO DATA YET — share the survey to collect responses</div>';
+      return;
+    }
+
+    const counts = {};
+    d.opts.forEach(o => counts[o] = 0);
+    all.forEach(r => {
+      const val = r[d.q];
+      if (!val) return;
+      if (Array.isArray(val)) val.forEach(v => { if (counts[v] !== undefined) counts[v]++; });
+      else if (counts[val] !== undefined) counts[val]++;
+    });
+
+    const denom = d.multi ? Math.max(1, all.filter(r => r[d.q] && r[d.q].length).length) : n;
+    let html = `<p class="result-q">${d.label}</p>`;
+    d.opts.forEach(opt => {
+      const c = counts[opt] || 0;
+      const pct = Math.round(c / denom * 100);
+      const label = opt.length > 36 ? opt.slice(0,34) + '…' : opt;
+      html += `<div class="bar-row">
+        <span class="bar-label" title="${opt}">${label}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <span class="bar-pct">${pct}%</span>
+      </div>`;
+    });
+    document.getElementById('chart-area').innerHTML = html;
+  }
+
+  document.querySelectorAll('.option input').forEach(input => {
+    input.addEventListener('change', () => {
+      const group = input.closest('[data-type]');
+      if (input.type === 'radio') group.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+      input.closest('.option').classList.toggle('selected', input.checked);
+      checkValidity();
+    });
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
